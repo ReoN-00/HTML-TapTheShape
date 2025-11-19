@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tap the Shape Game (Moving)</title>
+<style>
+body { margin:0; overflow:hidden; font-family: sans-serif; display:flex; flex-direction:column; height:100vh; }
+#controls { padding: 10px; display: flex; align-items:center; gap:10px; background:#f0f0f0; }
+#game-area { flex:1; position: relative; background:#fafafa; overflow:hidden; }
+.shape { position:absolute; cursor:pointer; }
+.star { clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background: gold; }
+.circle { border-radius: 50%; background: hotpink; }
+.square { background: lightblue; }
+.diamond { transform: rotate(45deg); background: lightgreen; }
+</style>
+</head>
+<body>
+<div id="controls">
+  <label><input type="checkbox" id="audioToggle" checked> Sound</label>
+  <label>Size: <input type="range" id="sizeSlider" min="60" max="200" value="100"></label>
+  <span>Moves: <span id="movesCount">0</span></span>
+</div>
+<div id="game-area">
+  <div id="shape" class="shape"></div>
+</div>
+<script>
+// List of shapes to cycle through
+const shapes = ['star', 'circle', 'square', 'diamond'];
+let shapeIndex = 0;
+const shapeEl = document.getElementById('shape');
+const sizeSlider = document.getElementById('sizeSlider');
+const audioToggle = document.getElementById('audioToggle');
+const movesCount = document.getElementById('movesCount');
+
+// Velocity for continuous movement
+let vx = 0;
+let vy = 0;
+
+// Generate a random velocity between 1 and 4 px per frame in either direction
+function randomVelocity() {
+  const speed = Math.random() * 3 + 1;
+  return speed * (Math.random() < 0.5 ? -1 : 1);
+}
+
+// Update the shape's class and size
+function updateShape() {
+  const shape = shapes[shapeIndex % shapes.length];
+  shapeEl.className = 'shape ' + shape;
+  const size = parseInt(sizeSlider.value);
+  shapeEl.style.width = size + 'px';
+  shapeEl.style.height = size + 'px';
+}
+
+// Continuous movement animation
+function animate() {
+  const size = parseInt(sizeSlider.value);
+  const controlsHeight = document.getElementById('controls').offsetHeight;
+  let x = parseFloat(shapeEl.style.left);
+  let y = parseFloat(shapeEl.style.top);
+  // Determine boundaries
+  const maxX = window.innerWidth - size;
+  const minX = 0;
+  const maxY = window.innerHeight - size;
+  const minY = controlsHeight;
+  // Update positions
+  x += vx;
+  y += vy;
+  // Bounce off horizontal edges
+  if (x <= minX) {
+    x = minX;
+    vx = -vx;
+  } else if (x >= maxX) {
+    x = maxX;
+    vx = -vx;
+  }
+  // Bounce off vertical edges
+  if (y <= minY) {
+    y = minY;
+    vy = -vy;
+  } else if (y >= maxY) {
+    y = maxY;
+    vy = -vy;
+  }
+  // Apply new positions
+  shapeEl.style.left = x + 'px';
+  shapeEl.style.top = y + 'px';
+  // Request next frame
+  requestAnimationFrame(animate);
+}
+
+// Speak the shape name (only)
+function speak(text) {
+  if (!audioToggle.checked) return;
+  const utterance = new SpeechSynthesisUtterance(text);
+  window.speechSynthesis.speak(utterance);
+}
+
+// Handle click/touch events on the shape
+shapeEl.addEventListener('click', () => {
+  const currentShape = shapes[shapeIndex % shapes.length];
+  // Speak just the shape name
+  speak(currentShape);
+  // Increment move counter
+  movesCount.textContent = parseInt(movesCount.textContent) + 1;
+  // Advance to next shape
+  shapeIndex = (shapeIndex + 1) % shapes.length;
+  updateShape();
+  // Assign new random velocities for fresh movement
+  vx = randomVelocity();
+  vy = randomVelocity();
+});
+
+// Initialize the game: set initial shape, position, velocities, and start animation
+function initGame() {
+  updateShape();
+  const controlsHeight = document.getElementById('controls').offsetHeight;
+  const size = parseInt(sizeSlider.value);
+  const maxX = window.innerWidth - size;
+  const maxY = window.innerHeight - size;
+  // Random initial position within boundaries (respecting controls area)
+  const x = Math.random() * maxX;
+  const y = Math.random() * (maxY - controlsHeight) + controlsHeight;
+  shapeEl.style.left = x + 'px';
+  shapeEl.style.top = y + 'px';
+  // Assign random velocities
+  vx = randomVelocity();
+  vy = randomVelocity();
+  // Start animation loop
+  requestAnimationFrame(animate);
+}
+
+// Update shape size when slider changes
+sizeSlider.addEventListener('input', () => {
+  updateShape();
+});
+
+// Restart movement boundaries on resize
+window.addEventListener('resize', () => {
+  updateShape();
+});
+
+// Start the game on load
+initGame();
+</script>
+</body>
+</html>
